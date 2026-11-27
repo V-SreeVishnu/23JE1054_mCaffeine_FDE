@@ -1,6 +1,6 @@
 # PEP Brands PO Desk
 
-**Admission number:** _TODO_ · **Name:** _TODO_
+**Admission number:** 23JE1054 · **Name:** _TODO_
 
 A small internal tool that replaces the inbox-and-spreadsheet Purchase Order
 process: Creators upload a PO PDF, the tool reads and checks it, and a Finance
@@ -169,4 +169,4 @@ TEST_DATABASE_URL=postgresql+psycopg://... pytest   # also runs the concurrency 
 
 ## AI transcript
 
-See `/ai-session/`. _TODO_
+Built in a single Claude project conversation (planning, coding, debugging, testing and deployment). The complete, unedited export is in [`ai-session/conversation.md`](ai-session/conversation.md). _TODO: share link._
