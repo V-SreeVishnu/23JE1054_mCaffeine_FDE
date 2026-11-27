@@ -1,0 +1,5 @@
+# Optional: OCR for scanned / garbled-text PDFs (sample_4_garbled.pdf).
+# Pure pip install (no system tesseract needed). Adds ~250 MB RAM on first use.
+# Without it, unreadable PDFs fall back to manual entry. Toggle with OCR_ENABLED.
+-r requirements.txt
+rapidocr-onnxruntime==1.2.3
