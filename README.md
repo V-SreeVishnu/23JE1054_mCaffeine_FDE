@@ -1,0 +1,125 @@
+# PEP Brands PO Desk
+
+**Admission number:** _TODO_ · **Name:** _TODO_
+
+A small internal tool that replaces the inbox-and-spreadsheet Purchase Order
+process: Creators upload a PO PDF, the tool reads and checks it, and a Finance
+Approver (never the PO's own creator) approves or rejects it with a reason.
+Every action is recorded.
+
+**Live URL:** _TODO after deploy_ · Health: `<url>/health` · API docs: `<url>/api/docs`
+
+## Test logins
+
+| Username  | Password | Roles |
+|-----------|----------|-------|
+| creator1  | _TODO_   | Creator |
+| creator2  | _TODO_   | Creator |
+| approver1 | _TODO_   | Approver |
+| lead1     | _TODO_   | Creator + Approver |
+
+## What works
+
+- **Core A**: login (bcrypt), Creator/Approver roles, server-enforced status
+  flow, append-only action history. All seven rules in section 3 are tested
+  through the HTTP API (`tests/test_workflow.py`).
+- **Core B**: hosted Postgres, PDFs in a private bucket with 5-minute signed
+  links, `/health` that checks the DB, friendly errors with a reference id,
+  one log line per request, secrets only in env vars.
+- **Part 1 L1 + L2**: digital PDFs are read from the text layer into an
+  editable review form with line items; every check from section 5 runs on
+  the server, on upload and again on submit.
+- **Samples**: 1 reads cleanly and submits; 2 is flagged (lines ₹1,24,500 vs
+  printed ₹1,42,500) and submit is blocked until fixed; 3 is refused as a
+  duplicate of PO-2026-001; 4 is recognised as unreadable and opened for manual
+  entry (or read with OCR when the optional OCR package is installed).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser<br/>static HTML + JS] -->|HTTPS, session cookie| A[FastAPI app<br/>Render]
+  A -->|SQL| D[(Postgres<br/>Neon)]
+  A -->|S3 API| S[(Private bucket<br/>Supabase Storage)]
+  B -.->|signed link, 5 min| S
+```
+
+One FastAPI service serves both the JSON API (`/api/...`) and the static UI.
+The UI is just another API client; all rules live on the server.
+
+### Request journey: "Upload"
+
+1. **Browser** sends `POST /api/pos/upload` (multipart) with the session cookie.
+2. **Backend, auth**: `current_user` hashes the cookie token, finds the
+   session in Postgres, loads the user (401 if none); `require_creator` (403
+   if not a Creator).
+3. **Backend, file checks**: ≤ 5 MB (413), starts with `%PDF-` (415), opens
+   cleanly (400 with the reason otherwise).
+4. **Backend, extraction**: read the text layer with pdfplumber; score whether
+   the text makes sense; parse header, line items and total. Unreadable → empty
+   form plus a message, never garbage.
+5. **Database**: INSERT the DRAFT, its line items and a CREATED history row in
+   one transaction, not yet committed. A duplicate PO number fails here on the
+   UNIQUE constraint → 409 "PO number … already exists", nothing stored.
+6. **Storage**: put the original PDF at `pos/<uuid>.pdf` in the private bucket.
+   If that fails → roll back, 503 with a friendly message.
+7. **Database**: COMMIT. If the commit fails, delete the stored object.
+8. **Response**: 201 with the PO, the check results (which fields fail and
+   why) and its history; the browser shows the review form with failing fields
+   highlighted.
+
+## Readable vs unreadable PDFs
+
+_See the extraction notes (TODO: link/summary from the extraction module)._
+
+## Permissions: 401 / 403 / 404 and where they live
+
+- **401**: no or expired session. `app/auth.py` `current_user`, a dependency
+  of every `/api` route except login.
+- **403**: you can see the PO but may not do this: wrong role
+  (`require_approver`, `require_creator` in `app/auth.py`), deciding your own
+  PO, or editing someone else's (`app/workflow.py`).
+- **404 for other creators' POs**: we chose 404 over 403 because ids are
+  sequential; 403 would confirm that a PO with that id exists. Visibility is a
+  WHERE clause in `workflow.visible_clause`, so it can't be forgotten.
+- **409**: wrong state (approve twice, edit a locked PO) or duplicate PO number.
+- **422**: checks fail on submit, reject without a reason, bad input.
+
+Full rule-by-rule table and reasoning: [docs/AUTH_AND_WORKFLOW.md](docs/AUTH_AND_WORKFLOW.md).
+
+## Run locally
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # set DATABASE_URL (Postgres) and SEED_PASSWORD
+python -m scripts.seed        # creates tables + the four test users
+uvicorn app.main:app --reload # http://localhost:8000
+pytest                        # SQLite by default
+TEST_DATABASE_URL=postgresql+psycopg://... pytest   # also runs the concurrency test
+```
+
+## Key decisions and libraries
+
+- **FastAPI + SQLAlchemy 2 + Postgres**: Python has the best PDF tooling
+  (pdfplumber); one small service is easy to explain and deploy.
+- **No frontend framework**: plain HTML/JS, no build step. The UI isn't scored,
+  and fewer moving parts.
+- **Own auth** (bcrypt + server-side sessions) rather than an auth service:
+  it's small, and revocable sessions are simpler to reason about than JWTs.
+- **Money as integer paise, dates as SQL DATE, duplicates via UNIQUE.**
+- **Approve/reject as a conditional UPDATE** so two simultaneous clicks can't
+  both succeed.
+- No starter template was used.
+
+## Known limitations / next steps
+
+- No login rate limiting yet.
+- `create_all` instead of Alembic migrations.
+- Scanned PDFs need the optional OCR package; OCR output still goes through
+  every check.
+- _TODO: extraction edge cases from the extraction module._
+
+## AI transcript
+
+See `/ai-session/`. _TODO_
