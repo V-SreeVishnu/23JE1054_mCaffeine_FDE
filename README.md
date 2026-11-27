@@ -173,4 +173,8 @@ TEST_DATABASE_URL=postgresql+psycopg://... pytest   # also runs the concurrency 
 
 ## AI transcript
 
-Built in a single Claude project conversation (planning, coding, debugging, testing and deployment). The complete, unedited export is in [`ai-session/conversation.md`](ai-session/conversation.md). _TODO: share link._
+The project was developed with assistance from Claude across multiple related sessions within the same project. Separate sessions covered architecture and planning, authentication and approval workflows, PDF extraction, debugging, testing and deployment.
+
+The cleaned and identity-normalized transcript, with sensitive credentials and unnecessary internal identifiers redacted, is included in [`ai-session/conversation.md`](ai-session/conversation.md).
+
+The transcript preserves the relevant development interactions and tool activity. It is an edited copy of the original export, not an unmodified raw export.
