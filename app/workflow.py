@@ -40,6 +40,13 @@ log = logging.getLogger("po.workflow")
 
 EDITABLE = (POStatus.DRAFT, POStatus.REJECTED)
 
+_CREATED_HOW = {
+    "manual": "Created by hand",
+    "text_layer": "Created from uploaded PDF (read from text layer)",
+    "ocr": "Created from uploaded PDF (read with OCR)",
+    "unreadable": "Created from uploaded PDF (not readable; entered by hand)",
+}
+
 
 @dataclass
 class WorkflowError(Exception):
@@ -219,8 +226,7 @@ def create_po(db: Session, user: User, data: dict, *, extraction_method: str = "
         if _is_po_number_conflict(e):
             raise _duplicate_error(fields.get("po_number"))
         raise
-    _event(db, po, user, POAction.CREATED, None, POStatus.DRAFT,
-           remark=f"Created via {extraction_method}")
+    _event(db, po, user, POAction.CREATED, None, POStatus.DRAFT, remark=_CREATED_HOW.get(extraction_method))
     return po  # caller commits
 
 
