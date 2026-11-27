@@ -70,7 +70,46 @@ The UI is just another API client; all rules live on the server.
 
 ## Readable vs unreadable PDFs
 
-_See the extraction notes (TODO: link/summary from the extraction module)._
+Code: `app/extraction/` (pure: PDF bytes in, PO dict out; no DB or storage).
+Counting characters is not enough: `sample_4_garbled.pdf` has 374 characters
+in its text layer, all symbol soup. The gate in `app/extraction/quality.py`
+asks whether the text *makes sense*; only text passing all four tests is parsed:
+
+| Test | Threshold | sample_1 | sample_4 text layer |
+| --- | --- | --- | --- |
+| Enough text (non-space chars) | ≥ 40 | 700 | 374 |
+| Normal characters (letters, digits, punctuation, ₹) | ≥ 90% | 100% | 19.5% |
+| Word-like tokens (letters with vowels, or number/code shapes) | ≥ 60% | 98% | 0% |
+| PO labels present (order, total, qty, date, price, amount, vendor…) | ≥ 2 | 9 | 0 |
+
+The failing test picks the message: `no_text` ("looks like a scan"),
+`garbled` ("text layer is garbled") or `not_a_po`. If text passes but the
+parser finds no PO number, total or line items, it is also treated as
+unreadable, so the form is never filled with garbage or shown empty as "read".
+
+**Parsing** (`parser.py`) is label-based, not position-based, so a new
+template works: "PO Number" / "P.O. #" / "Order No." / "Purchase Order No.",
+"PO Date" / "Order Date", "Vendor" / "Supplier", "PO TOTAL" / "Grand Total".
+The value is taken after the label, to its right, or directly below it
+(sample 4's boxed grid), and must pass a per-field check. Line items: find
+the header row (Qty + price/rate + amount), draw column boundaries from the
+header words' x-positions, drop each phrase into the column its centre falls
+in, ignore unknown columns (sample 4's "Sr."), and join description-only
+lines to the item above (wrapped descriptions).
+
+**OCR (optional challenge, done).** If the text layer fails the gate and
+OCR is enabled, each page is rendered at 100 dpi and read with RapidOCR
+(PaddleOCR models on ONNX Runtime; pip-only, no system Tesseract). Its
+phrases go through the **same gate, parser and checks**. Sample 4 reads
+fully: PO-2026-005, 22-11-2026, Green Leaf Naturals, 4 lines, Rs. 1,91,400.00,
+all checks pass (~1 s, ~300 MB RAM). Install with `requirements-ocr.txt`;
+switch with `OCR_ENABLED`. Without it, unreadable PDFs fall back to manual entry.
+
+Where OCR fails: it drops spaces ("NiacinamideFace Toner150ml" at 200 dpi),
+confuses O/0, l/1, S/5, and misses faint, tilted or handwritten text. Number
+cells get an O→0, l→1, S→5 fix; a misread digit almost always breaks
+qty × price or the PO total, which the maths checks flag; and OCR results
+always carry a "check every value against the PDF" warning.
 
 ## Permissions: 401 / 403 / 404 and where they live
 
@@ -118,7 +157,15 @@ TEST_DATABASE_URL=postgresql+psycopg://... pytest   # also runs the concurrency 
 - `create_all` instead of Alembic migrations.
 - Scanned PDFs need the optional OCR package; OCR output still goes through
   every check.
-- _TODO: extraction edge cases from the extraction module._
+- Extraction: tables need a recognisable header row (Qty and Amount column
+  names); otherwise header fields are read and the user types the lines.
+- Extraction: columns whose text nearly touches can merge (column gaps were
+  ≥ 28pt in every sample); a vendor name wrapped onto two lines keeps line one.
+- Dates are assumed day-first: 03/04/2026 is 3 April.
+- Non-Latin text layers (e.g. Hindi) fail the character test and fall back to
+  OCR or manual entry.
+- OCR runs inside the upload request; at scale it belongs in a background
+  job, cached by file SHA-256.
 
 ## AI transcript
 
