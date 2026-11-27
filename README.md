@@ -1,6 +1,6 @@
 # PEP Brands PO Desk
 
-**Admission number:** 23JE1054 · **Name:** _TODO_
+**Admission number:** 23JE1054 · **Name:** Sree Vishnu
 
 A small internal tool that replaces the inbox-and-spreadsheet Purchase Order
 process: Creators upload a PO PDF, the tool reads and checks it, and a Finance
@@ -13,10 +13,12 @@ Every action is recorded.
 
 | Username  | Password | Roles |
 |-----------|----------|-------|
-| creator1  | _TODO_   | Creator |
-| creator2  | _TODO_   | Creator |
-| approver1 | _TODO_   | Approver |
-| lead1     | _TODO_   | Creator + Approver |
+| creator1  | `PoDesk@2026` | Creator |
+| creator2  | `PoDesk@2026` | Creator |
+| approver1 | `PoDesk@2026` | Approver |
+| lead1     | `PoDesk@2026` | Creator + Approver |
+
+These are demo accounts created by `scripts/seed.py`. The password is supplied to the seed script through the `SEED_PASSWORD` environment variable on the host; it is not stored in the code.
 
 ## What works
 
