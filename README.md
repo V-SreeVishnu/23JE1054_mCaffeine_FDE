@@ -7,7 +7,9 @@ process: Creators upload a PO PDF, the tool reads and checks it, and a Finance
 Approver (never the PO's own creator) approves or rejects it with a reason.
 Every action is recorded.
 
-**Live URL:** _TODO after deploy_ · Health: `<url>/health` · API docs: `<url>/api/docs`
+**Live URL:** https://po-desk-sb9m.onrender.com · Health: https://po-desk-sb9m.onrender.com/health · API docs: https://po-desk-sb9m.onrender.com/api/docs
+
+> Hosted on Render's free tier (Singapore), with Neon Postgres and a private Supabase Storage bucket. The service sleeps after 15 minutes idle, so the first request can take about a minute. OCR is switched off on the live deployment (`OCR_ENABLED=false`) to fit the 512 MB free instance; sample 4 therefore opens for manual entry there.
 
 ## Test logins
 
