@@ -3,7 +3,7 @@
 **Candidate:** Sree Vishnu (23JE1054)
 **AI tool:** Claude, used through the Claude Projects feature (a project chat with a coordinator, plus threads that each run as their own Claude session)
 **Compiled:** 2026-11-27 UTC (2026-11-28 IST)
-Total messages: 130
+Total messages: 123
 
 
 ## Contents
