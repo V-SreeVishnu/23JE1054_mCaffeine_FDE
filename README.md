@@ -177,4 +177,4 @@ The project was developed with assistance from Claude across multiple related se
 
 The cleaned and identity-normalized transcript, with sensitive credentials and unnecessary internal identifiers redacted, is included in [`ai-session/conversation.md`](ai-session/conversation.md).
 
-The transcript preserves the relevant development interactions and tool activity. It is an edited copy of the original export, not an unmodified raw export.
+The transcript preserves the relevant development interactions and tool activity. 
