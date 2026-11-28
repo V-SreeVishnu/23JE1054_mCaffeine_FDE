@@ -1,6 +1,6 @@
 # PEP Brands PO Desk
 
-**Admission number:** 23JE1054 · **Name:** Sree Vishnu
+**Admission number:** 23JE1054 · **Name:** Vadla Sree Vishnu
 
 A small internal tool that replaces the inbox-and-spreadsheet Purchase Order
 process: Creators upload a PO PDF, the tool reads and checks it, and a Finance
